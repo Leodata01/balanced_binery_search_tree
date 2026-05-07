@@ -47,6 +47,61 @@ class Tree
     smallest_value_node(root.left)
   end
 
+  def level_order
+    return to_enum(:level_order) unless block_given?
+    return nil if @root.nil?
+
+    queue = Array.new
+    queue.push(@root)
+
+    until queue.empty?
+      # one element of the queue, add children to the queue 
+      first = queue.first 
+      queue.push(first.left) unless first.left.nil? 
+      queue.push(first.right) unless first.right.nil? 
+      # remove one element. (first of the queue) 
+      yield queue.shift.data
+    end  
+  end
+
+  def inorder(root = @root, &block)
+    return to_enum(:inorder) unless block_given?
+    return if root.nil? 
+
+    inorder(root.left, &block)
+    yield root 
+    inorder(root.right, &block)
+
+  end
+
+  def preorder(root = @root, &block)
+    return to_enum(:preorder) unless block_given?
+    return if root.nil? 
+
+    yield root
+    preorder(root.left, &block)
+    preorder(root.right, &block)
+  end
+
+  def postorder(root = @root, &block)
+    return to_enum(:postorder) unless block_given?
+    return if root.nil? 
+
+    postorder(root.left, &block)
+    postorder(root.right, &block)
+    yield root
+
+  end
+
+  def height(key)
+    # find key's node  
+    # return nil if key not found 
+    root =  find_root(key)
+    return nil if root.nil?
+    # if key found dive using recusrion and calculate the height 
+    calculate_height(root)
+  end
+
   def include?(value, node = @root)
     
     return false if node.nil?
@@ -56,7 +111,42 @@ class Tree
     
     false
   end
+
+  def balanced? 
+    rule_one = inorder.all? do |node|
+      1 >= calculate_height(node.left) - calculate_height(node.right)
+    end
+
+    rule_two = calculate_height(@root.left) == calculate_height(@root.right)
+
+    return true if rule_one && rule_two
+
+    false
+  end
+
+  def rebalance
+    unless balanced?
+      nodes_list = []
+      inorder { |node| nodes_list << node.data }
+      @root = build_tree(nodes_list)
+    end
+  end
   private 
+
+  def calculate_height(root)
+    return -1 if root.nil?
+
+    # find deepest leaf 
+    # count 1 at each step 
+    left_h = calculate_height(root.left)
+    right_h = calculate_height(root.right)
+
+    return 1 + [left_h,right_h].max
+  end
+
+  def find_root(key, root = @root)
+    inorder { |node| return node if node.data == key }
+  end
 
   def insert_value(value, node = @root)
     # search for the value in the tree using binery search
@@ -103,12 +193,33 @@ class Tree
   end
 end
 
-tree = Tree.new([1, 4, 7, 10, 11, 17, 99]) 
+tree = Tree.new((Array.new(15) { rand(1..100) }))
 
-tree.insert(3)
+puts tree.pretty_print 
+puts "balanced ? #{tree.balanced?}"
+puts "inorder: "
+tree.inorder { |n| print "#{n.data}, "}
+puts "\npreorder: "
+tree.preorder  { |n| print "#{n.data}, "}
+puts "\npostorder: "
+tree.postorder  { |n| print "#{n.data}, "}
+
+(Array.new(15) { rand(101..200) }).each { |v| tree.insert(v)}
+
+puts "\nUnbalanced ? #{tree.balanced?}"
 tree.pretty_print
 
+puts "balancing the tree..."
+tree.rebalance
 
-tree.root = tree.delete(17)
+puts "\nbalanced ? #{tree.balanced?}"
+
 tree.pretty_print
+
+puts "inorder: "
+tree.inorder { |n| print "#{n.data}, "}
+puts "\npreorder: "
+tree.preorder  { |n| print "#{n.data}, "}
+puts "\npostorder: "
+tree.postorder  { |n| print "#{n.data}, "}
 
